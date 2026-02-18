@@ -1,0 +1,104 @@
+<!DOCTYPE HTML>
+<html>
+	<head>
+		<title>etrade German tax calculator</title>
+		
+		<meta charset="utf-8" />
+		<meta http-equiv=x-ua-compatible content="ie=edge">
+		<meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no">
+		<meta name="author" content="Jona">
+
+		<link rel="stylesheet" href="css/home.css">
+		<script src="js/read-excel-file/read-excel-file.min.js"></script>
+	</head>
+	<body>
+		<header id="main-header">
+			<h2>etrade German tax calculator</h2>
+		</header>
+
+		<h3>disclaimer</h3>
+		<p>This software is provided 'as is', without warranty of any kind, express or implied. This is neither financial nor tax advice. The calculations have not been verified by an expert and may contain errors or simplifications.</p>
+		<p>For simplicity this calculator assumes that you always sell the "oldest" share which you acquired first (FIFO: first-in-first-out), since this the principle according to German tax law.</p>
+		<p>
+			Here are some German blog posts with further information:
+			<ul>
+				<li><a href="https://svij.org/blog/2022/09/16/versteuerung-von-us-aktienoptionen-und-paketen-in-deutschland/">https://svij.org/blog/2022/09/16/versteuerung-von-us-aktienoptionen-und-paketen-in-deutschland/</a></li>
+				<li><a href="https://sxah.cc/mitarbeiteraktien-versteuern/">https://sxah.cc/mitarbeiteraktien-versteuern/</a></li>
+			</ul>
+		</p>
+
+		<h3>calculator</h3>
+
+		<p>
+			Download the required data from etrade at <a href="https://us.etrade.com/etx/sp/stockplan#/myAccount/gainsLosses">At Work > My Account > Gains & Losses</a> by selecting the tax year, clicking apply and then download expanded. You might need to ensure that the language is set to English, because otherwise the file is partially different.
+		</p>
+
+		<label for="file" class="file-upload">
+			Open <code>*.xlsx</code> file
+		</label>
+		<p id="file-name"></p>
+		<input type="file" id="file" />
+		<p>
+			<label for="orders">
+			<code>orders.json</code> data:
+			</label>
+		</p>
+		<p><i>This one is a little bit more complicated.</i></p>
+		<ol>
+			<li>Open etrade at <a href="https://us.etrade.com/etx/sp/stockplan#/myAccount/orders">At Work > My Account > Orders</a></li>
+			<li>Right-click and select "Inspect" from the context menu to open the developer tools</li>
+			<li>In the developer tools: open the network tab</li>
+			<li>On the etrade: select the year and press apply</li>
+			<li>In the developer tools: search for orders.json and click on the latest entry</li>
+			<li>In the developer tools: open the "Response" tab</li>
+			<li>In the developer tools: copy the JSON data text (note: on Firefox enable the "Raw" toggle)</li>
+		</ol>
+		<textarea id="orders" rows="4" cols="50"></textarea>
+		<br><br>
+		<input type="submit" id="submit" value="Process data" class="start-button">
+
+		<div id="loading">
+			<div class="lds-ellipsis"></div>
+		</div>
+
+		<div id="error">
+		</div>
+
+		<div id="result">
+			<h2>
+				Result
+			</h2>
+			<br/>
+
+			<div id="result-table">
+				<table>
+					<tbody id="result-table-espp">
+					</tbody>
+				</table>
+				<table>
+					<tbody id="result-table-rsu">
+					</tbody>
+				</table>
+			</div>
+
+			<pre><code class="language-js" id="result-data"></code></pre>
+		</div>
+
+		<footer>
+			<h3>credit</h3>
+			This tool uses the following libraries:
+			<ul>
+				<li><a href="https://gitlab.com/catamphetamine/read-excel-file#readme"><code>read-excel-file</code></a> by <a href="https://gitlab.com/catamphetamine">catamphetamine</a> under <a href="https://gitlab.com/catamphetamine/read-excel-file/-/blob/master/LICENSE">MIT License</a></li>
+				<li><a href="https://github.com/MikeMcl/decimal.js"><code>decimal.js</code></a> by <a href="https://github.com/MikeMcl">Michael Mclaughlin</a> under <a href="https://github.com/MikeMcl/decimal.js/blob/master/LICENCE.md">MIT License</a></li>
+			</ul>
+
+			<p>
+			You can find the source code of this on <a href="https://github.com/irgendwr/etrade-german-tax-calculator">GitHub</a> under the MIT License. No AI was used to make this.
+			</p>
+			<p>Contributions are welcome, please reach out if you find an error.</p>
+			<p>If you are a colleague and use this you automatically owe me a Franzbrötchen (or equivalent). Sorry, those are the rules :P</p>
+		</footer>
+
+		<script type="module" src="js/home.js"></script>
+	</body>
+</html>
