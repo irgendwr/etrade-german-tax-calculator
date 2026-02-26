@@ -81,7 +81,7 @@ async function performCalculations(data) {
 
 		item.totalProceedsEUR = Decimal.mul(item.totalProceeds, item.rateEnd);
 
-		item.adjustedCostBasisEUR = Decimal.mul(item.adjustedCostBasis, item.rateEnd);
+		item.adjustedCostBasisEUR = Decimal.mul(item.adjustedCostBasis, item.rateStart);
 
 		item.tradeFinalCapitalGainEUR = Decimal.sub(item.totalProceedsEUR, item.tradeFinalCostsEUR).sub(item.adjustedCostBasisEUR);
 	};
@@ -104,11 +104,11 @@ function showData(data) {
 		esppTable.appendChild(tr);
 
 		[
-			espp.quantity,
+			numberString(espp.quantity),
 			dateString(espp.dateBuy),
-			espp.rateStart, // USD-EUR rate for ¹
+			numberString(espp.rateStart), // USD-EUR rate for ¹
 			dateString(espp.dateSell),
-			espp.rateEnd, // USD-EUR rate for ²
+			numberString(espp.rateEnd), // USD-EUR rate for ²
 			dollarString(espp.commissionFee), // Commission
 			dollarString(espp.secFee), // SEC Fee
 			dollarString(espp.disbursementFee), // Disbursement Fee
@@ -134,11 +134,11 @@ function showData(data) {
 
 		[
 			rsu.grantNumber,
-			rsu.quantity,
+			numberString(rsu.quantity),
 			dateString(rsu.dateVest),
-			rsu.rateStart, // USD-EUR rate for ¹
+			numberString(rsu.rateStart), // USD-EUR rate for ¹
 			dateString(rsu.dateSell),
-			rsu.rateEnd, // USD-EUR rate for ²
+			numberString(rsu.rateEnd), // USD-EUR rate for ²
 			dollarString(rsu.commissionFee), // Commission
 			dollarString(rsu.secFee), // SEC Fee
 			dollarString(rsu.disbursementFee), // Disbursement Fee
@@ -314,13 +314,27 @@ function dateStringISO(str, daysOffset) {
 }
 
 function dollarString(value) {
-	value = new Decimal(value).toDecimalPlaces(2)
-	return `$ ${value}`;
+	return new Decimal(value).toNumber().toLocaleString(undefined, {
+		maximumFractionDigits: 2,
+		// roundingMode ?
+		style: "currency",
+		currency: "USD"
+	});
 }
 
 function euroString(value) {
-	value = new Decimal(value).toDecimalPlaces(2)
-	return `${value} €`;
+	return new Decimal(value).toNumber().toLocaleString(undefined, {
+		maximumFractionDigits: 2,
+		// roundingMode ?
+		style: "currency",
+		currency: "EUR"
+	});
+}
+
+function numberString(value) {
+	return value.toLocaleString(undefined, {
+		maximumFractionDigits: 10
+	});
 }
 
 function indexOf(title, headers) {
