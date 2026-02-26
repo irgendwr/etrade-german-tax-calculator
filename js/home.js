@@ -40,15 +40,9 @@ submit.addEventListener('click', () => {
 	}
 
 	readXlsxFile(file.files[0], {
-		dateFormat: 'mm/dd/yyyy',
-		parseNumber: (string) => new Decimal(string)
+		parseNumber: (str) => new Decimal(str)
 	}).then(rows => {
-		document.getElementById('result-data').innerText = JSON.stringify(rows, null, 2);
-
-		console.log(rows);
-
 		let data = parseRows(rows);
-
 		return performCalculations(data);
 	}, error => {
 		showError(error.message);
@@ -75,12 +69,21 @@ async function performCalculations(data) {
 			}
 		}
 
-		console.warn("Unable to find conversion rate for", dateStringISO(date, 0));
+		console.warn("Unable to find exchange rate for", dateStringISO(date, 0));
 	};
 
 	let processItem = (item) => {
 		item.rateStart = getRate(item.dateVest ?? item.dateBuy);
 		item.rateEnd = getRate(item.dateSell);
+
+		item.tradeFinalCosts = Decimal.sum(item.commissionFee, item.secFee, item.disbursementFee)
+		item.tradeFinalCostsEUR = Decimal.mul(item.tradeFinalCosts, item.rateEnd);
+
+		item.totalProceedsEUR = Decimal.mul(item.totalProceeds, item.rateEnd);
+
+		item.adjustedCostBasisEUR = Decimal.mul(item.adjustedCostBasis, item.rateEnd);
+
+		item.tradeFinalCapitalGainEUR = Decimal.sub(item.totalProceedsEUR, item.tradeFinalCostsEUR).sub(item.adjustedCostBasisEUR);
 	};
 	
 	data.espp.forEach(processItem);
@@ -109,12 +112,12 @@ function showData(data) {
 			dollarString(espp.commissionFee), // Commission
 			dollarString(espp.secFee), // SEC Fee
 			dollarString(espp.disbursementFee), // Disbursement Fee
-			euroString("x"), // Veräußerungskosten
+			euroString(espp.tradeFinalCostsEUR), // Veräußerungskosten
 			dollarString(espp.totalProceeds),
-			euroString("x"), // Veräußerungserlös
+			euroString(espp.totalProceedsEUR), // Veräußerungserlös
 			dollarString(espp.adjustedCostBasis),
-			euroString("x"), // Berücksichtigte Einünfte
-			euroString("x"), // Veräußerungsgewinn
+			euroString(espp.adjustedCostBasisEUR), // Anschaffungskosten
+			euroString(espp.tradeFinalCapitalGainEUR), // Veräußerungsgewinn
 		].forEach(dataItem => {
 			let td = document.createElement("td");
 			td.innerText = dataItem;
@@ -139,12 +142,12 @@ function showData(data) {
 			dollarString(rsu.commissionFee), // Commission
 			dollarString(rsu.secFee), // SEC Fee
 			dollarString(rsu.disbursementFee), // Disbursement Fee
-			euroString("x"), // Veräußerungskosten
+			euroString(rsu.tradeFinalCostsEUR), // Veräußerungskosten
 			dollarString(rsu.totalProceeds),
-			euroString("x"), // Veräußerungserlös
+			euroString(rsu.totalProceedsEUR), // Veräußerungserlös
 			dollarString(rsu.adjustedCostBasis),
-			euroString("x"), // Anschaffungskosten
-			euroString("x"), // Veräußerungsgewinn
+			euroString(rsu.adjustedCostBasisEUR), // Berücksichtigte Einünfte
+			euroString(rsu.tradeFinalCapitalGainEUR), // Veräußerungsgewinn
 		].forEach(dataItem => {
 			let td = document.createElement("td");
 			td.innerText = dataItem;
@@ -198,7 +201,7 @@ function parseRows(rows) {
 		if (transactions.every(t => t.dateSell === result.dateSell) === false) {
 			// FIXME: not sure how this case should be handled
 			console.warn("transactions of a common trade spanning differnet days with id:", result.tradeId, transactions);
-			errors += `There is a trade (id: ${result.tradeId}) spanning differnet days, which might result in wrong results due to a difference in currency conversion rates.`;
+			errors += `There is a trade (id: ${result.tradeId}) spanning differnet days, which might result in wrong results due to a difference in currency exchange rates.`;
 		}
 
 		let sumFields = ["quantity", "totalProceeds", "adjustedCostBasis"];
@@ -287,10 +290,12 @@ function dateStringISO(str, daysOffset) {
 }
 
 function dollarString(value) {
+	value = new Decimal(value).toDecimalPlaces(2)
 	return `$ ${value}`;
 }
 
 function euroString(value) {
+	value = new Decimal(value).toDecimalPlaces(2)
 	return `${value} €`;
 }
 
