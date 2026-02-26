@@ -154,6 +154,30 @@ function showData(data) {
 			tr.appendChild(td);
 		});
 	});
+
+	let totalTable = document.getElementById('result-table-total');
+	totalTable.replaceChildren();
+
+	let tr = document.createElement("tr");
+	totalTable.appendChild(tr);
+
+	let esppTotal = Decimal.sum(...data.espp.map(v => v.tradeFinalCapitalGainEUR));
+	let rsuTotal = Decimal.sum(...data.rsu.map(v => v.tradeFinalCapitalGainEUR));
+	let total = Decimal.sum(esppTotal, rsuTotal);
+	let loss = Decimal.sum(0, ...[esppTotal, rsuTotal].filter(v => v < 0));
+	let gains = Decimal.sum(0, ...[esppTotal, rsuTotal].filter(v => v >= 0));
+
+	[
+		euroString(esppTotal), // espp
+		euroString(rsuTotal), // rsu
+		euroString(total), // sum
+		euroString(gains), // gains
+		euroString(loss), // loss
+	].forEach(dataItem => {
+		let td = document.createElement("td");
+		td.innerText = dataItem;
+		tr.appendChild(td);
+	});
 }
 
 function parseRows(rows) {
