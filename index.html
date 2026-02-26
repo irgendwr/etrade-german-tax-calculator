@@ -27,6 +27,8 @@
 			</ul>
 		</p>
 
+		<p>Privacy: Your data will not be uploaded, it only gets processed locally in your web-browser. Exchange rates will be fetched from <a href="https://frankfurter.dev/">frankfurter.dev</a></p>
+
 		<h3>calculator</h3>
 
 		<p>
@@ -58,30 +60,66 @@
 		<input type="submit" id="submit" value="Process data" class="start-button">
 
 		<div id="loading">
-			<div class="lds-ellipsis"></div>
+			Loading…
 		</div>
 
 		<div id="error">
 		</div>
 
 		<div id="result">
-			<h2>
+			<h3>
 				Result
-			</h2>
+			</h3>
 			<br/>
 
 			<div id="result-table">
+				<h4>ESPP</h4>
 				<table>
+					<thead>
+						<th>Quantity</th>
+						<th>Purchase Date¹</th>
+						<th>USD-EUR rate for ¹</th>
+						<th>Date Sold²</th>
+						<th>USD-EUR rate for ²</th>
+						<th>Commission</th>
+						<th>SEC Fee</th>
+						<th>Disbursement Fee</th>
+						<th>Veräußerungskosten</th>
+						<th>Total Proceeds</th>
+						<th>Veräußerungserlös</th>
+						<th>Adjusted Cost Basis</th>
+						<th>Anschaffungskosten</th>
+						<th>Veräußerungsgewinn</th>
+					</thead>
 					<tbody id="result-table-espp">
 					</tbody>
 				</table>
+
+				<h4>RSU</h4>
 				<table>
+					<thead>
+						<th>Grant Number</th>
+						<th>Quantity</th>
+						<th>Vest Date¹</th>
+						<th>USD-EUR rate for ¹</th>
+						<th>Date Sold²</th>
+						<th>USD-EUR rate for ²</th>
+						<th>Commission</th>
+						<th>SEC Fee</th>
+						<th>Disbursement Fee</th>
+						<th>Veräußerungskosten</th>
+						<th>Total Proceeds</th>
+						<th>Veräußerungserlös</th>
+						<th>Adjusted Cost Basis</th>
+						<th>Berücksichtigte Einünfte</th>
+						<th>Veräußerungsgewinn</th>
+					</thead>
 					<tbody id="result-table-rsu">
 					</tbody>
 				</table>
 			</div>
 
-			<pre><code class="language-js" id="result-data"></code></pre>
+			<pre style="display: none;"><code class="language-js" id="result-data"></code></pre>
 		</div>
 
 		<footer>
@@ -91,12 +129,15 @@
 				<li><a href="https://gitlab.com/catamphetamine/read-excel-file#readme"><code>read-excel-file</code></a> by <a href="https://gitlab.com/catamphetamine">catamphetamine</a> under <a href="https://gitlab.com/catamphetamine/read-excel-file/-/blob/master/LICENSE">MIT License</a></li>
 				<li><a href="https://github.com/MikeMcl/decimal.js"><code>decimal.js</code></a> by <a href="https://github.com/MikeMcl">Michael Mclaughlin</a> under <a href="https://github.com/MikeMcl/decimal.js/blob/master/LICENCE.md">MIT License</a></li>
 			</ul>
+			
+			<h3>about</h3>
 
 			<p>
 			You can find the source code of this on <a href="https://github.com/irgendwr/etrade-german-tax-calculator">GitHub</a> under the MIT License. No AI was used to make this.
 			</p>
-			<p>Contributions are welcome, please reach out if you find an error.</p>
-			<p>If you are a colleague and use this you automatically owe me a Franzbrötchen (or equivalent). Sorry, those are the rules :P</p>
+			<p>Contributions are welcome, please reach out if you find a mistake.</p>
+			<p>If you are a colleague and use this you automatically owe me a Franzbrötchen (or equivalent). Sorry, those are the rules :p</p>
+			<br>
 		</footer>
 
 		<script type="module" src="js/home.js"></script>

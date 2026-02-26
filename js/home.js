@@ -32,6 +32,8 @@ submit.addEventListener('click', () => {
 
 	try {
 		orders = JSON.parse(ordersInput.value).data.pse.list;
+		// only look at completed orders
+		orders = orders.filter(order => order.status === "Settled")
 	} catch(error) {
 		showError("Invalid orders.json: " + error);
 		return;
@@ -41,56 +43,115 @@ submit.addEventListener('click', () => {
 		dateFormat: 'mm/dd/yyyy',
 		parseNumber: (string) => new Decimal(string)
 	}).then(rows => {
-		document.getElementById('loading').style.display = 'none';
-		document.getElementById('result').style.display = 'block';
 		document.getElementById('result-data').innerText = JSON.stringify(rows, null, 2);
 
 		console.log(rows);
 
 		let data = parseRows(rows);
 
-		console.log(data);
-
-		let esppTable = document.getElementById('result-table-espp');
-		esppTable.replaceChildren();
-
-		data.espp.forEach(espp => {
-			let tr = document.createElement("tr");
-			esppTable.appendChild(tr);
-
-			[
-				espp.quantity,
-				espp.dateBuy,
-				espp.dateSell
-			].forEach(dataItem => {
-				let td = document.createElement("td");
-				td.innerText = dataItem;
-				tr.appendChild(td);
-			});
-		});
-
-		let rsuTable = document.getElementById('result-table-rsu');
-		rsuTable.replaceChildren();
-
-		data.rsu.forEach(rsu => {
-			let tr = document.createElement("tr");
-			rsuTable.appendChild(tr);
-
-			[
-				rsu.quantity,
-				rsu.dateVest
-			].forEach(dataItem => {
-				let td = document.createElement("td");
-				td.innerText = dataItem;
-				tr.appendChild(td);
-			});
-		});
-
-		console.log(orders);
+		return performCalculations(data);
 	}, error => {
 		showError(error.message);
+	}).then(data => {
+		console.log(data);
+		console.log(orders);
+
+		showData(data);
 	});
 });
+
+async function performCalculations(data) {
+	// fetch conversion rates
+	const request = new Request("https://api.frankfurter.dev/v1/2000-01-01..?base=USD&symbols=EUR");
+
+	const response = await fetch(request);
+	let {rates} = await response.json();
+
+	let getRate = (date) => {
+		for (let offsetDays = 0; offsetDays < 30; offsetDays++) {
+			let rate = rates[dateStringISO(date, offsetDays)];
+			if (rate) {
+				return rate.EUR;
+			}
+		}
+
+		console.warn("Unable to find conversion rate for", dateStringISO(date, 0));
+	};
+
+	let processItem = (item) => {
+		item.rateStart = getRate(item.dateVest ?? item.dateBuy);
+		item.rateEnd = getRate(item.dateSell);
+	};
+	
+	data.espp.forEach(processItem);
+	data.rsu.forEach(processItem);
+
+	return data;
+}
+
+function showData(data) {
+	document.getElementById('loading').style.display = 'none';
+	document.getElementById('result').style.display = 'block';
+
+	let esppTable = document.getElementById('result-table-espp');
+	esppTable.replaceChildren();
+
+	data.espp.forEach(espp => {
+		let tr = document.createElement("tr");
+		esppTable.appendChild(tr);
+
+		[
+			espp.quantity,
+			dateString(espp.dateBuy),
+			espp.rateStart, // USD-EUR rate for ¹
+			dateString(espp.dateSell),
+			espp.rateEnd, // USD-EUR rate for ²
+			dollarString(espp.commissionFee), // Commission
+			dollarString(espp.secFee), // SEC Fee
+			dollarString(espp.disbursementFee), // Disbursement Fee
+			euroString("x"), // Veräußerungskosten
+			dollarString(espp.totalProceeds),
+			euroString("x"), // Veräußerungserlös
+			dollarString(espp.adjustedCostBasis),
+			euroString("x"), // Berücksichtigte Einünfte
+			euroString("x"), // Veräußerungsgewinn
+		].forEach(dataItem => {
+			let td = document.createElement("td");
+			td.innerText = dataItem;
+			tr.appendChild(td);
+		});
+	});
+
+	let rsuTable = document.getElementById('result-table-rsu');
+	rsuTable.replaceChildren();
+
+	data.rsu.forEach(rsu => {
+		let tr = document.createElement("tr");
+		rsuTable.appendChild(tr);
+
+		[
+			rsu.grantNumber,
+			rsu.quantity,
+			dateString(rsu.dateVest),
+			rsu.rateStart, // USD-EUR rate for ¹
+			dateString(rsu.dateSell),
+			rsu.rateEnd, // USD-EUR rate for ²
+			dollarString(rsu.commissionFee), // Commission
+			dollarString(rsu.secFee), // SEC Fee
+			dollarString(rsu.disbursementFee), // Disbursement Fee
+			euroString("x"), // Veräußerungskosten
+			dollarString(rsu.totalProceeds),
+			euroString("x"), // Veräußerungserlös
+			dollarString(rsu.adjustedCostBasis),
+			euroString("x"), // Anschaffungskosten
+			euroString("x"), // Veräußerungsgewinn
+		].forEach(dataItem => {
+			let td = document.createElement("td");
+			td.innerText = dataItem;
+			tr.appendChild(td);
+		});
+	});
+}
 
 function parseRows(rows) {
 	if (rows.length < 3) {
@@ -103,11 +164,13 @@ function parseRows(rows) {
 
 	let espp = [];
 	let rsu = [];
+	let errors = [];
 
 	rows.forEach(row => {
 		let type = row[indexOf("Record Type", headers)];
 		if (type === "Summary") {
 			// ignore summary
+			return;
 		} else if (type !== "Sell") {
 			console.warn("unhandled record type:", type, "(only 'Sell' is supported)");
 			return;
@@ -119,24 +182,49 @@ function parseRows(rows) {
 			espp.push(parseESPP(row, headers));
 		} else if (plan === "RS") {
 			rsu.push(parseRSU(row, headers));
-		} else {
+		} else if (plan !== null) {
 			console.warn("unknown plan type:", plan);
 		}
 	});
 
+	// consolidate transactions of the same trade
+	let rsuGroupedByTrade = Map.groupBy(rsu, ({tradeId}) => tradeId);
+	let rsuConsolidated = rsuGroupedByTrade.values().map(transactions => {
+		let result = transactions[0];
+		if (transactions.length === 1) {
+			return result;
+		}
+
+		if (transactions.every(t => t.dateSell === result.dateSell) === false) {
+			// FIXME: not sure how this case should be handled
+			console.warn("transactions of a common trade spanning differnet days with id:", result.tradeId, transactions);
+			errors += `There is a trade (id: ${result.tradeId}) spanning differnet days, which might result in wrong results due to a difference in currency conversion rates.`;
+		}
+
+		let sumFields = ["quantity", "totalProceeds", "adjustedCostBasis"];
+		sumFields.forEach(key => {
+			result[key] = Decimal.sum(...transactions.map(t => t[key]));
+		});
+
+		return result;
+	});
+
 	let data = {
 		espp: espp,
-		rsu: rsu
+		rsu: rsuConsolidated.toArray(),
+		errors: errors
 	};
+
+	
+	// TODO: if something breaks assumptions, show a warning (i.e. multiple transactions of the same order on different dates, non FIFO)
 
 	return data;
 }
 
 function parseESPP(row, headers) {
 	let data = {
-		quantity: row[indexOf("Quantity", headers)],
 		dateBuy: row[indexOf("Purchase Date", headers)],
-		dateSell: row[indexOf("Date Sold", headers)],
+		...parseCommon(row, headers)
 	};
 
 	return data;
@@ -144,11 +232,66 @@ function parseESPP(row, headers) {
 
 function parseRSU(row, headers) {
 	let data = {
-		quantity: row[indexOf("Quantity", headers)],
+		grantNumber: row[indexOf("Grant Number", headers)],
 		dateVest: row[indexOf("Vest Date", headers)],
+		...parseCommon(row, headers)
 	};
 
 	return data;
+}
+
+function parseCommon(row, headers) {
+	let tradeId = row[indexOf("Order Number", headers)].toNumber();
+	return {
+		quantity: row[indexOf("Quantity", headers)],
+		dateSell: row[indexOf("Date Sold", headers)],
+		totalProceeds: row[indexOf("Total Proceeds", headers)],
+		adjustedCostBasis: row[indexOf("Adjusted Cost Basis", headers)],
+		tradeId: tradeId,
+		...getOrderData(tradeId)
+	};
+}
+
+function getOrderData(id) {
+	let order = orders.find(order => order.tradeId === id);
+	if (order === undefined) {
+		console.warn("unable to find order data for trade ID:", id);
+		return {};
+	}
+
+	return {
+		commissionFee: order.commissionFee,
+		secFee: order.secFee,
+		disbursementFee: order.specialHandlingFee,
+	};
+}
+
+function dateString(str) {
+	const date = new Date(str);
+	return date.toLocaleDateString(undefined, {
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	});
+}
+
+function dateStringISO(str, daysOffset) {
+	let date = new Date(str);
+	if (daysOffset != 0) {
+		date = new Date(date.getTime() - (daysOffset * 24 * 60 * 60 * 1000));
+	}
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const day = String(date.getDate()).padStart(2, '0');
+	return `${year}-${month}-${day}`;
+}
+
+function dollarString(value) {
+	return `$ ${value}`;
+}
+
+function euroString(value) {
+	return `${value} €`;
 }
 
 function indexOf(title, headers) {
