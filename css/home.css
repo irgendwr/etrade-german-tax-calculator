@@ -108,7 +108,7 @@ input[type="file"] {
 	}
 }
 
-footer.only-print {
+.small-text {
 	font-size: small;
 	font-style: italic;
 }
