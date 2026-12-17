@@ -12,52 +12,54 @@
 		<script src="js/read-excel-file/read-excel-file.min.js"></script>
 	</head>
 	<body>
-		<header id="main-header">
-			<h2>etrade German tax calculator</h2>
-		</header>
+		<div class="no-print">
+			<header id="main-header">
+				<h2>etrade German tax calculator</h2>
+			</header>
 
-		<h3>disclaimer</h3>
-		<p>This software is provided 'as is', without warranty of any kind, express or implied. This is neither financial nor tax advice. The calculations have not been verified by an expert and may contain errors or simplifications.</p>
-		<p>For simplicity this calculator assumes that you always sell the "oldest" share which you acquired first (FIFO: first-in-first-out), since this the principle according to German tax law.</p>
-		<p>
-			Here are some German blog posts with further information:
-			<ul>
-				<li><a href="https://svij.org/blog/2022/09/16/versteuerung-von-us-aktienoptionen-und-paketen-in-deutschland/">https://svij.org/blog/2022/09/16/versteuerung-von-us-aktienoptionen-und-paketen-in-deutschland/</a></li>
-				<li><a href="https://sxah.cc/mitarbeiteraktien-versteuern/">https://sxah.cc/mitarbeiteraktien-versteuern/</a></li>
-			</ul>
-		</p>
+			<h3>disclaimer</h3>
+			<p>This software is provided 'as is', without warranty of any kind, express or implied. This is neither financial nor tax advice. The calculations have not been verified by an expert and may contain errors or simplifications.</p>
+			<p>For simplicity this calculator assumes that you always sell the "oldest" share which you acquired first (FIFO: first-in-first-out), since this the principle according to German tax law.</p>
+			<p>
+				Here are some German blog posts with further information:
+				<ul>
+					<li><a href="https://svij.org/blog/2022/09/16/versteuerung-von-us-aktienoptionen-und-paketen-in-deutschland/">https://svij.org/blog/2022/09/16/versteuerung-von-us-aktienoptionen-und-paketen-in-deutschland/</a></li>
+					<li><a href="https://sxah.cc/mitarbeiteraktien-versteuern/">https://sxah.cc/mitarbeiteraktien-versteuern/</a></li>
+				</ul>
+			</p>
 
-		<p>Privacy: Your data will not be uploaded, it only gets processed locally in your web-browser. Exchange rates will be fetched from <a href="https://frankfurter.dev/">frankfurter.dev</a></p>
+			<p>Privacy: Your data will not be uploaded, it only gets processed locally in your web-browser. Exchange rates will be fetched from <a href="https://frankfurter.dev/">frankfurter.dev</a></p>
 
-		<h3>calculator</h3>
+			<h3>calculator</h3>
 
-		<p>
-			Download the required data from etrade at <a href="https://us.etrade.com/etx/sp/stockplan#/myAccount/gainsLosses">At Work > My Account > Gains & Losses</a> by selecting the tax year, clicking apply and then download expanded. You might need to ensure that the language is set to English, because otherwise the file is partially different.
-		</p>
+			<p>
+				Download the required data from etrade at <a href="https://us.etrade.com/etx/sp/stockplan#/myAccount/gainsLosses">At Work > My Account > Gains & Losses</a> by selecting the tax year, clicking apply and then download expanded. You might need to ensure that the language is set to English, because otherwise the file is partially different.
+			</p>
 
-		<label for="file" class="file-upload">
-			Open <code>*.xlsx</code> file
-		</label>
-		<p id="file-name"></p>
-		<input type="file" id="file" />
-		<p>
-			<label for="orders">
-			<code>orders.json</code> data:
+			<label for="file" class="file-upload">
+				Open <code>*.xlsx</code> file
 			</label>
-		</p>
-		<p><i>This one is a little bit more complicated.</i></p>
-		<ol>
-			<li>Open etrade at <a href="https://us.etrade.com/etx/sp/stockplan#/myAccount/orders">At Work > My Account > Orders</a></li>
-			<li>Right-click and select "Inspect" from the context menu to open the developer tools</li>
-			<li>In the developer tools: open the network tab</li>
-			<li>On the etrade: select the year and press apply</li>
-			<li>In the developer tools: search for orders.json and click on the latest entry</li>
-			<li>In the developer tools: open the "Response" tab</li>
-			<li>In the developer tools: copy the JSON data text (note: on Firefox enable the "Raw" toggle)</li>
-		</ol>
-		<textarea id="orders" rows="4" cols="50"></textarea>
-		<br><br>
-		<input type="submit" id="submit" value="Process data" class="start-button">
+			<p id="file-name"></p>
+			<input type="file" id="file" />
+			<p>
+				<label for="orders">
+				<code>orders.json</code> data:
+				</label>
+			</p>
+			<p><i>This one is a little bit more complicated.</i></p>
+			<ol>
+				<li>Open etrade at <a href="https://us.etrade.com/etx/sp/stockplan#/myAccount/orders">At Work > My Account > Orders</a></li>
+				<li>Right-click and select "Inspect" from the context menu to open the developer tools</li>
+				<li>In the developer tools: open the network tab</li>
+				<li>On the etrade: select the year and press apply</li>
+				<li>In the developer tools: search for orders.json and click on the latest entry</li>
+				<li>In the developer tools: open the "Response" tab</li>
+				<li>In the developer tools: copy the JSON data text (note: on Firefox enable the "Raw" toggle)</li>
+			</ol>
+			<textarea id="orders" rows="4" cols="50"></textarea>
+			<br><br>
+			<input type="submit" id="submit" value="Process data" class="start-button">
+		</div>
 
 		<div id="loading">
 			Loading…
@@ -126,9 +128,11 @@
 					</tbody>
 				</table>
 			</div>
+
+			<input type="submit" value="Print" class="start-button no-print" onClick="window.print()">
 		</div>
 
-		<footer>
+		<footer class="no-print">
 			<br>
 
 			<h3>credit</h3>
@@ -147,6 +151,10 @@
 			<p>Contributions are welcome, please reach out if you find a mistake.</p>
 			<p>If you are a colleague and use this you automatically owe me a Franzbrötchen (or equivalent). Sorry, those are the rules :p</p>
 			<br>
+		</footer>
+
+		<footer class="only-print">
+			<p>Generated using <a href="https://irgendwr.github.io/etrade-german-tax-calculator/">irgendwr.github.io/etrade-german-tax-calculator</a> (<a href="https://github.com/irgendwr/etrade-german-tax-calculator/blob/main/LICENSE">MIT License</a>)</p>
 		</footer>
 
 		<script type="module" src="js/home.js"></script>
